@@ -1,4 +1,5 @@
-name: Build ESQNQ AI 1.2
+name: Build ESQNQ AI 1.4
+
 on: [workflow_dispatch, push]
 
 permissions:
@@ -7,11 +8,12 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+
     steps:
       - uses: actions/checkout@v4
 
       - name: Extract project
-        run: unzip -o ESQNQ_AI_1_2_Android_source.zip -d android
+        run: unzip -o ESQNQ_AI_1_4_Android_source.zip -d android
 
       - uses: actions/setup-java@v4
         with:
@@ -29,5 +31,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ESQNQ-AI-1.2-APK
+          name: ESQNQ-AI-1.4-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+concurrency: 
