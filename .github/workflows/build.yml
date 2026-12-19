@@ -1,21 +1,19 @@
-name: Build ESQNQ AI 1.5
-on: [push, workflow_dispatch]
+name: ESQNQ Android 1.6
 
-concurrency:
-  group: esqnq-android-build
-  cancel-in-progress: true
+on: [push, workflow_dispatch]
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  apk:
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
     steps:
       - uses: actions/checkout@v4
-
-      - name: Extract project
-        run: unzip -o ESQNQ_AI_1_5_Android_source.zip -d android
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@v4
         with:
@@ -26,12 +24,27 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build APK
+      - name: Build 1.6
         run: |
-          cd android
-          gradle :app:assembleDebug --no-daemon
+          z=(ESQNQ_AI_1_6_Android_source*.zip)
+          if [[ -f "${z[0]}" ]]; then
+            unzip -qo "${z[0]}" -d "$RUNNER_TEMP/src16"
+            cd "$RUNNER_TEMP/src16"
+          fi
+          bash build-apk.sh
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ESQNQ-AI-1.5-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: ESQNQ-AI-1.6-APK
+          path: apk-output/*.apk
+          if-no-files-found: error
+
+      - name: Check interface with simulated voice events
+        run: |
+          if [[ -d "$RUNNER_TEMP/src16" ]]; then cd "$RUNNER_TEMP/src16"; fi
+          python3 -m venv "$RUNNER_TEMP/ui-check"
+          source "$RUNNER_TEMP/ui-check/bin/activate"
+          pip install -q playwright
+          if ! command -v google-chrome && ! command -v chromium; then playwright install chromium; fi
+          python tests/check.py
+          
