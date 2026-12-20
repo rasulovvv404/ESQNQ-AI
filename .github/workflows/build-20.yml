@@ -1,4 +1,4 @@
-name: ESQNQ Android 2.0
+name: ESQNQ Android 2.0 — вход по паролю
 
 on:
   push:
@@ -15,24 +15,16 @@ jobs:
 
     env:
       FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
-      GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
 
     steps:
       - name: Скачать файлы репозитория
         uses: actions/checkout@v4
 
-      - name: Проверить настройки входа
+      - name: Проверить ключ Firebase
         shell: bash
         run: |
-          set -euo pipefail
-
           if [[ ! "$FIREBASE_API_KEY" =~ ^AIza[A-Za-z0-9_-]{35}$ ]]; then
-            echo "::error::Проверь FIREBASE_API_KEY в переменных GitHub."
-            exit 1
-          fi
-
-          if [[ ! "$GOOGLE_WEB_CLIENT_ID" =~ ^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$ ]]; then
-            echo "::error::Проверь GOOGLE_WEB_CLIENT_ID в переменных GitHub."
+            echo "::error::Проверь FIREBASE_API_KEY в Settings → Secrets and variables → Actions → Variables."
             exit 1
           fi
 
@@ -47,38 +39,36 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Распаковать версию 2.0
+      - name: Найти и распаковать приложение
         shell: bash
         run: |
           set -euo pipefail
-          project="$RUNNER_TEMP/esqnq20"
+          project="$RUNNER_TEMP/esqnq20-password"
           mkdir -p "$project"
 
-          if [[ -f ESQNQ_2_0_Package.zip ]]; then
-            unzip -p ESQNQ_2_0_Package.zip \
-              'ESQNQ_2_0/ESQNQ_AI_2_0.zip' > "$RUNNER_TEMP/source.zip"
-            unzip -q "$RUNNER_TEMP/source.zip" -d "$project"
-          elif [[ -f ESQNQ_AI_2_0.zip ]]; then
-            unzip -q ESQNQ_AI_2_0.zip -d "$project"
+          if [[ -f ESQNQ_AI_2_0_Password.zip ]]; then
+            archive="$PWD/ESQNQ_AI_2_0_Password.zip"
+          elif [[ -f ESQNQ_2_0_Password_Package.zip ]]; then
+            archive="$RUNNER_TEMP/source-password.zip"
+            unzip -p ESQNQ_2_0_Password_Package.zip \
+              'ESQNQ_2_0_Password/ESQNQ_AI_2_0_Password.zip' > "$archive"
           else
-            echo "::error::Загрузи ESQNQ_2_0_Package.zip в корень ветки main."
+            echo "::error::Загрузи ESQNQ_2_0_Password_Package.zip в корень ветки main."
             exit 1
           fi
 
-          test -f "$project/VERSION20"
+          unzip -q "$archive" -d "$project"
+          test -f "$project/VERSION20PASSWORD"
           test -f "$project/build-apk.sh"
 
-      - name: Собрать APK и показать SHA-1 для Firebase
+      - name: Собрать APK
         shell: bash
-        run: |
-          set -euo pipefail
-          bash "$RUNNER_TEMP/esqnq20/build-apk.sh"
-          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs \
-            "$GITHUB_WORKSPACE/apk-output/ESQNQ-2.0.apk"
+        run: bash "$RUNNER_TEMP/esqnq20-password/build-apk.sh"
 
       - name: Сохранить APK для скачивания
         uses: actions/upload-artifact@v4
         with:
-          name: ESQNQ-AI-2.0-APK
+          name: ESQNQ-AI-2.0-Password-APK
           path: apk-output/*.apk
           if-no-files-found: error
+          
