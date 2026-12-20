@@ -1,0 +1,64 @@
+name: ESQNQ Android 1.7
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+
+    steps:
+      - name: Скачать проект
+        uses: actions/checkout@v4
+
+      - name: Подготовить Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Подготовить Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Распаковать и собрать приложение
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${FIREBASE_API_KEY:-}" ]]; then
+            echo "::error::Добавь FIREBASE_API_KEY в Settings → Secrets and variables → Actions → Variables."
+            exit 1
+          fi
+
+          project="$RUNNER_TEMP/esqnq17"
+          mkdir -p "$project"
+          source_zip="ESQNQ_AI_1_7_Android_source.zip"
+
+          if [[ -f "$source_zip" ]]; then
+            unzip -q "$source_zip" -d "$project"
+          elif [[ -f "ESQNQ_1_7_GitHub.zip" ]]; then
+            unzip -p "ESQNQ_1_7_GitHub.zip" "$source_zip" > "$RUNNER_TEMP/source.zip"
+            unzip -q "$RUNNER_TEMP/source.zip" -d "$project"
+          else
+            echo "::error::Загрузи ZIP версии 1.7 в корень репозитория и сохрани изменения."
+            exit 1
+          fi
+
+          bash "$project/build-apk.sh"
+
+      - name: Сохранить APK для скачивания
+        uses: actions/upload-artifact@v4
+        with:
+          name: ESQNQ-AI-1.7-APK
+          path: apk-output/*.apk
+          if-no-files-found: error
